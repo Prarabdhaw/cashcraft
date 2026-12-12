@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: cashcraft-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: DB_SSL, value: "true" }
+      - { key: DB_PORT, value: "4000" }
+      - { key: DB_NAME, value: finance }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DB_HOST, sync: false }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: CLIENT_ORIGIN, sync: false }
