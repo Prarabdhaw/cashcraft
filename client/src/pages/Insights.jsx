@@ -11,13 +11,17 @@ export default function Insights() {
     <>
       <h1>Savings suggestions</h1>
       <p className="muted">
-        {data.mode === 'model'
+        {data.demo
+          ? `Demo mode: suggestions start after ${data.demo.needed} transactions. With this little data they are only illustrative.`
+          : data.mode === 'model'
           ? 'Ranked using the trained model on your last 90 days.'
           : `Using simple spending rules for now. The model starts after ${r.needed_days} days of history and ${r.needed_expenses} expenses in the last 90 days (you have ${r.history_days} days and ${r.expenses_90d}).`}
       </p>
       {data.suggestions.length === 0 ? (
         <div className="card">
-          {r.expenses_90d === 0 ? 'Add a few expenses and suggestions will appear here.' : 'Nothing stands out right now. Keep recording and check back.'}
+          {data.demo && data.demo.have < data.demo.needed
+            ? `Add ${data.demo.needed - data.demo.have} more transaction(s) to see suggestions.`
+            : r.expenses_90d === 0 ? 'Add a few expenses and suggestions will appear here.' : 'Nothing stands out right now. Keep recording and check back.'}
         </div>
       ) : (
         <>
