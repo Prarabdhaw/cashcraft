@@ -98,18 +98,31 @@ function ruleSuggestions(tx, asOfDay) {
   return out;
 }
 
-export function buildSuggestions(transactions, asOf, model, firstDate) {
+// demoMin > 0 turns on demo mode: suggestions start after that many transactions.
+export function buildSuggestions(transactions, asOf, model, firstDate, demoMin = 0) {
   const tx = prepare(transactions);
   const asOfDay = toDayNumber(asOf);
   const historyDays = firstDate ? Math.max(0, asOfDay - toDayNumber(firstDate) + 1) : 0;
   const expenses = tx.filter((t) => t.type === 'expense' && asOfDay - t.day >= 0 && asOfDay - t.day < 90).length;
-  const useModel = Boolean(model) && historyDays >= MIN_HISTORY_DAYS && expenses >= MIN_EXPENSES;
-  const suggestions = (useModel ? modelSuggestions(tx, asOfDay, model) : ruleSuggestions(tx, asOfDay))
+  const recent = tx.filter((t) => asOfDay - t.day >= 0 && asOfDay - t.day < 90).length;
+  const demo = demoMin > 0;
+  const waiting = demo && recent < demoMin;
+  let useModel = Boolean(model) && (demo
+    ? !waiting && expenses > 0
+    : historyDays >= MIN_HISTORY_DAYS && expenses >= MIN_EXPENSES);
+  let found = [];
+  if (!waiting) found = useModel ? modelSuggestions(tx, asOfDay, model) : ruleSuggestions(tx, asOfDay);
+  if (demo && useModel && !found.length) { // show rule results instead of an empty demo page
+    useModel = false;
+    found = ruleSuggestions(tx, asOfDay);
+  }
+  const suggestions = found
     .sort((a, b) => b.score - a.score).slice(0, 5)
     .map(({ score, ...s }) => s);
   return {
     mode: useModel ? 'model' : 'baseline',
     as_of: asOf,
+    demo: demo ? { needed: demoMin, have: recent } : null,
     readiness: { history_days: historyDays, expenses_90d: expenses, needed_days: MIN_HISTORY_DAYS, needed_expenses: MIN_EXPENSES },
     total_estimated_monthly_savings: money(suggestions.reduce((s, x) => s + x.estimated_monthly_savings, 0)),
     suggestions,
