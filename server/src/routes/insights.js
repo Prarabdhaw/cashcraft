@@ -13,7 +13,8 @@ export function insightRoutes({ pool, model }) {
        WHERE user_id = ? AND txn_date BETWEEN ? AND ?`, [req.user.id, addDays(asOf, -89), asOf]);
     const [[{ first }]] = await pool.execute(
       'SELECT MIN(txn_date) AS first FROM transactions WHERE user_id = ? AND txn_date <= ?', [req.user.id, asOf]);
-    res.json(buildSuggestions(rows, asOf, model, first));
+    const demoMin = Number(process.env.DEMO_MIN_TRANSACTIONS) || 0;
+    res.json(buildSuggestions(rows, asOf, model, first, demoMin));
   });
   return router;
 }
